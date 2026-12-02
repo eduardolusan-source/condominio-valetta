@@ -20,6 +20,13 @@
   .fila { display: grid; grid-template-columns: 1fr auto auto; gap: .6rem; align-items: center; width: 100%; font: inherit; text-align: left; background: none; border: 0; border-top: 1px solid var(--grid); padding: .85rem 1rem; color: var(--ink); cursor: pointer; min-height: 56px; }
   .fila:first-child { border-top: 0; } .fila small { display: block; color: var(--muted); font-size: .8rem; } .fila i { font-style: normal; color: var(--muted); font-size: 1.3rem; }
   .es { font-size: .8rem; font-weight: 800; padding: .25rem .65rem; border-radius: 999px; white-space: nowrap; } .es.ok { background: #d4edda; color: #1d5a2a; } .es.no { background: #f8d7da; color: #7a1c24; } .es.par { background: #fff3cd; color: #7a5a00; } .es.cur { background: #fdebd0; color: #7a4a00; }
+  .previos { margin-top: 1rem; }
+  .previos > summary { list-style: none; display: flex; justify-content: space-between; align-items: center; gap: .6rem; cursor: pointer; background: var(--surface); border: 1px solid var(--border); border-radius: 18px; padding: .85rem 1rem; }
+  .previos > summary::-webkit-details-marker { display: none; }
+  .previos > summary small { display: block; color: var(--muted); font-size: .8rem; font-weight: 400; }
+  .previos .ver { flex: none; font-size: .85rem; color: var(--accent); border: 1px solid var(--accent); border-radius: 999px; padding: .25rem .7rem; }
+  .previos .ver::after { content: " ▾"; } .previos[open] .ver::after { content: " ▴"; } .previos[open] .ver { background: var(--accent); color: #fff; }
+  .previos .filas { margin-top: .5rem; }
   @media (prefers-color-scheme: dark) { .es.ok { background: #1d4a2a; color: #b9f0c6; } .es.no { background: #5a1d22; color: #ffb3b9; } .es.par, .es.cur { background: #5a4300; color: #ffe08a; } }</style>
 </head>
 <body>
@@ -149,7 +156,13 @@
       '<div class="gran ' + (c.debe > 0 ? (soloEste ? "cur" : "no") : "ok") + '">' + (c.debe > 0 ? "<small>" + (soloEste ? "Por pagar este mes" : "Debes hoy") + "</small><b>" + $m(c.debe) + "</b>" + (atr ? "<small>" + atr + (atr === 1 ? " mes atrasado" : " meses atrasados") + (cur && !ok_(cur) ? " + este mes" : "") + "</small>" : "")
         : "<small>Tu cuenta</small><b>✓ Al corriente</b>" + (c.aFavor ? "<small>Saldo a favor: " + $m(c.aFavor) + "</small>" : "")) + "</div>" +
       '<div class="tjs"><button type="button" class="tj" data-i="cuota"><span>🧾</span><b>' + $m(c.cuota) + '</b><small>cuota al mes</small></button><button type="button" class="tj" data-i="pag"><span>✅</span><b>' + pag + " de " + c.meses.length + '</b><small>meses cubiertos</small></button></div>' +
-      '<h2 class="sec-t">Mes por mes</h2><div class="filas">' + ms.map((m, i) => '<button type="button" class="fila" data-m="' + (ms.length - 1 - i) + '"><span><b>' + esc(m.nombre) + "</b>" + (m.enCurso ? "<small>este mes</small>" : "") + "</span>" + est(m) + '<i>›</i></button>').join("") + "</div>" +
+      /* A la vista solo lo que importa hoy (mes en curso y meses con adeudo); lo ya pagado se pliega. */
+      (function () {
+        const fila = m => '<button type="button" class="fila" data-m="' + c.meses.indexOf(m) + '"><span><b>' + esc(m.nombre) + "</b>" + (m.enCurso ? "<small>este mes</small>" : "") + "</span>" + est(m) + '<i>›</i></button>';
+        const ver = ms.filter(m => m.enCurso || !ok_(m)), resto = ms.filter(m => !m.enCurso && ok_(m));
+        return (ver.length ? '<h2 class="sec-t">Lo de ahora</h2><div class="filas">' + ver.map(fila).join("") + "</div>" : "") +
+          (resto.length ? '<details class="previos"><summary><span>📋 ' + resto.length + (resto.length === 1 ? " mes pagado" : " meses pagados") + '<small>' + esc(resto[resto.length - 1].nombre) + " a " + esc(resto[0].nombre) + '</small></span><b class="ver">Ver mis pagos anteriores</b></summary><div class="filas">' + resto.map(fila).join("") + "</div></details>" : "");
+      })() +
       '<div class="big-tel" style="margin-top:1rem"><button type="button" class="tel sec" id="como">🧮 Ver la cuenta</button><a class="tel wa" href="' + wa + '" target="_blank" rel="noopener">🤔 ¿No te cuadra?</a></div>' +
       '<p class="sub" style="margin-top:1rem">Los pagos los registra la Administración en su hoja; si pagaste hace poco, puede tardar en aparecer. Para pagar o aclarar: <a href="tel:+' + c.contacto.tel + '">442 282 78 29</a>.</p>';
     $("salir").onclick = () => { $("bCor").hidden = true; $("goE").textContent = "Ver mi cuenta"; try { localStorage.removeItem("valetta.cuenta"); localStorage.removeItem("valetta.cuenta.datos"); } catch (e) {} box.hidden = true; $("fE").hidden = false; $("pin").value = ""; };
